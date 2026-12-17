@@ -1,0 +1,14 @@
+# Dependencies / build output
+node_modules/
+dist/
+.wrangler/
+
+# Local secrets & env — never commit real tokens or keys
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+.DS_Store
+*.log

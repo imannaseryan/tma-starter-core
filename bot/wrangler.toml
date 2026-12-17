@@ -1,0 +1,13 @@
+name = "starter-core-bot"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+# KV namespace for XP ledger + profiles. Create: wrangler kv namespace create STATE
+[[kv_namespaces]]
+binding = "STATE"
+id = "REPLACE_WITH_YOUR_KV_ID"
+
+[vars]
+APP_DOMAIN = "YOUR-DOMAIN.example"   # must match tonconnect-manifest url host
+
+# Secrets (wrangler secret put): BOT_TOKEN, WEBHOOK_SECRET

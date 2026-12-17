@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starter Core</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+<style>body{font-family:system-ui;margin:0;padding:20px;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111)}
+.card{border:1px solid #8883;border-radius:16px;padding:16px;margin:12px 0}
+button{padding:12px 16px;border-radius:12px;border:0;background:var(--tg-theme-button-color,#2481cc);color:var(--tg-theme-button-text-color,#fff);font-size:16px;width:100%}
+.xp{font-size:32px;font-weight:700}</style></head>
+<body>
+<h2>Starter Core</h2>
+<div class="card"><div>Your XP</div><div class="xp" id="xp">…</div><div id="wallet"></div></div>
+<div class="card"><button id="checkin">Daily check-in (+5 XP)</button></div>
+<div class="card"><div id="ton-connect"></div><p>Verify your TON wallet for +20 XP.</p></div>
+<script>
+const tg = window.Telegram.WebApp; tg.ready();
+const API = ""; // same origin as the worker; set to your worker URL if hosted separately
+async function call(path, extra = {}) {
+  const r = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ initData: tg.initData, ...extra }) });
+  return r.json();
+}
+async function refresh() {
+  const me = await call("/api/me");
+  document.getElementById("xp").textContent = me.xp ?? "—";
+  document.getElementById("wallet").textContent = me.wallet ? "Wallet: " + me.wallet.slice(0, 6) + "…" + me.wallet.slice(-4) : "No wallet verified yet";
+}
+document.getElementById("checkin").onclick = async () => { await call("/api/checkin"); refresh(); };
+const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + "/tonconnect-manifest.json", buttonRootId: "ton-connect" });
+tonConnectUI.setConnectRequestParameters({ state: "loading" });
+call("/api/ton-proof-payload").then(({ payload }) =>
+  tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: payload } }));
+tonConnectUI.onStatusChange(async (wallet) => {
+  if (!wallet?.connectItems?.tonProof?.proof) return;
+  await call("/api/ton-verify", { proof: { address: wallet.account.address, publicKey: wallet.account.publicKey,
+    proof: { timestamp: wallet.connectItems.tonProof.proof.timestamp,
+      domain: { value: location.hostname }, payload: wallet.connectItems.tonProof.proof.payload,
+      signature: wallet.connectItems.tonProof.proof.signature } } });
+  refresh();
+});
+refresh();
+</script></body></html>
